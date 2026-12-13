@@ -3,6 +3,7 @@ from ddgs import DDGS
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_groq import ChatGroq
 
+from src.config import settings
 from src.graph.schemas import DocumentRelevance, HallucinationGrade
 from src.graph.state import GraphState
 from src.models import SearchResult
@@ -21,8 +22,8 @@ class CRAGNodes:
         self.retriever = retriever
         self.reranker = reranker
 
-        # Free Groq LLM instance
-        groq_api_key = os.getenv("GROQ_API_KEY")
+        # Free Groq LLM instance (fall back to pydantic-settings loaded from .env)
+        groq_api_key = os.getenv("GROQ_API_KEY") or settings.groq_api_key
         if not groq_api_key:
             raise ValueError(
                 "GROQ_API_KEY environment variable is missing. Get a free key at console.groq.com"
