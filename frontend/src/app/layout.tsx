@@ -4,9 +4,9 @@ import { AuthProvider } from "@/lib/auth";
 import Navbar from "@/components/Navbar";
 
 export const metadata: Metadata = {
-  title: "DocuMind — AI Knowledge Base",
+  title: "DocuMind — Self-Correcting AI Knowledge Base",
   description:
-    "Upload documents, ask questions, get accurate answers with self-correcting AI.",
+    "Upload documents, ask natural language questions, and get accurate, cited answers powered by Agentic CRAG.",
 };
 
 export default function RootLayout({
@@ -16,10 +16,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark">
-      <body className="min-h-screen bg-zinc-950 text-zinc-100 antialiased">
+      <body className="min-h-screen flex flex-col bg-[#09090b] text-zinc-100 font-sans antialiased selection:bg-blue-500/30 selection:text-blue-200">
         <AuthProvider>
           <Navbar />
-          {children}
+          <div className="flex-1 flex flex-col">{children}</div>
         </AuthProvider>
       </body>
     </html>

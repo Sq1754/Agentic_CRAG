@@ -12,6 +12,68 @@ interface ChatMessageProps {
   isStreaming?: boolean;
 }
 
+/** Lightweight safe formatter for bold (**text**), inline code (`code`), and lines. */
+function renderFormattedLine(line: string, keyPrefix: string) {
+  const parts = line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={`${keyPrefix}-${idx}`} className="font-semibold text-white">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={`${keyPrefix}-${idx}`}
+          className="rounded bg-zinc-800/90 px-1.5 py-0.5 font-mono text-[12px] text-blue-300"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <span key={`${keyPrefix}-${idx}`}>{part}</span>;
+  });
+}
+
+function FormattedAnswer({ text }: { text: string }) {
+  const blocks = text.split(/\n{2,}/);
+  return (
+    <div className="space-y-3 text-sm leading-relaxed text-zinc-200">
+      {blocks.map((block, bIdx) => {
+        const lines = block.split("\n");
+        const isBulletList = lines.every(
+          (l) => l.trim().startsWith("- ") || l.trim().startsWith("* ") || l.trim() === ""
+        );
+        if (isBulletList) {
+          return (
+            <ul key={bIdx} className="list-disc pl-5 space-y-1.5 text-zinc-200">
+              {lines
+                .filter((l) => l.trim().length > 0)
+                .map((l, lIdx) => (
+                  <li key={lIdx}>
+                    {renderFormattedLine(l.trim().replace(/^[-*]\s+/, ""), `${bIdx}-${lIdx}`)}
+                  </li>
+                ))}
+            </ul>
+          );
+        }
+        return (
+          <p key={bIdx} className="whitespace-pre-wrap">
+            {lines.map((line, lIdx) => (
+              <span key={lIdx}>
+                {renderFormattedLine(line, `${bIdx}-${lIdx}`)}
+                {lIdx < lines.length - 1 && "\n"}
+              </span>
+            ))}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function ChatMessage({
   role,
   content,
@@ -24,7 +86,7 @@ export default function ChatMessage({
   if (role === "user") {
     return (
       <div className="mb-6 flex justify-end">
-        <div className="max-w-[80%] rounded-2xl rounded-tr-sm bg-blue-600 px-4 py-3 text-sm text-white leading-relaxed shadow-lg shadow-blue-600/10">
+        <div className="max-w-[82%] rounded-2xl rounded-tr-sm bg-blue-600 px-4 py-3 text-sm text-white leading-relaxed shadow-sm shadow-blue-600/20">
           {content}
         </div>
       </div>
@@ -32,55 +94,46 @@ export default function ChatMessage({
   }
 
   return (
-    <div className="mb-6 flex gap-3">
-      {/* AI avatar */}
-      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-blue-600 shadow-md shadow-violet-500/20 mt-0.5">
-        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-          <path d="M6 1L11 3.5V8.5L6 11L1 8.5V3.5L6 1Z" stroke="white" strokeWidth="1.2" fill="none"/>
-          <circle cx="6" cy="6" r="1.5" fill="white" opacity="0.7"/>
-        </svg>
+    <div className="mb-8 flex gap-3.5">
+      <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 text-[10px] font-bold text-white shadow-sm">
+        AI
       </div>
 
-      <div className="min-w-0 flex-1 space-y-3">
-        {/* Content */}
-        <div className="text-sm leading-relaxed text-zinc-200 whitespace-pre-wrap">
-          {isStreaming && !content ? (
-            <div className="flex items-center gap-1.5 py-1">
-              <div className="h-1.5 w-1.5 rounded-full bg-blue-400 animate-bounce" style={{ animationDelay: "0ms" }} />
-              <div className="h-1.5 w-1.5 rounded-full bg-blue-400 animate-bounce" style={{ animationDelay: "150ms" }} />
-              <div className="h-1.5 w-1.5 rounded-full bg-blue-400 animate-bounce" style={{ animationDelay: "300ms" }} />
-            </div>
-          ) : (
-            <>
-              {content}
-              {isStreaming && (
-                <span className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-blue-400 align-middle" />
-              )}
-            </>
-          )}
-        </div>
+      <div className="min-w-0 flex-1 space-y-3.5">
+        {isStreaming && !content ? (
+          <div className="flex items-center gap-2 rounded-xl border border-zinc-800/80 bg-zinc-900/50 px-4 py-3 w-fit">
+            <span className="h-2 w-2 rounded-full bg-blue-400 animate-pulse" />
+            <span className="text-xs text-zinc-400">
+              Retrieving, grading relevance, and generating answer...
+            </span>
+          </div>
+        ) : (
+          <div className="rounded-2xl rounded-tl-sm border border-zinc-800/80 bg-[#111114] px-4 py-3.5">
+            <FormattedAnswer text={content} />
+          </div>
+        )}
 
         {/* Citations */}
         {citations && citations.length > 0 && (
           <div className="space-y-2">
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-zinc-600">
-              Sources
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
+              Verified Sources ({citations.length})
             </p>
             <div className="grid gap-2 sm:grid-cols-2">
               {citations.map((c, i) => (
                 <div
                   key={c.chunk_id || i}
-                  className="rounded-xl border border-white/[0.07] bg-white/[0.03] p-3 hover:border-white/[0.12] transition-colors"
+                  className="rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-3 hover:border-zinc-700 transition-colors"
                 >
-                  <div className="mb-2 flex items-center justify-between gap-2">
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
                     <span className="truncate text-xs font-medium text-emerald-400">
                       {c.source}
                     </span>
-                    <span className="shrink-0 rounded-full bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-500">
+                    <span className="shrink-0 rounded-md bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
                       {(c.score * 100).toFixed(0)}%
                     </span>
                   </div>
-                  <p className="text-xs text-zinc-500 line-clamp-3 leading-relaxed">
+                  <p className="text-xs text-zinc-400 line-clamp-3 leading-relaxed">
                     {c.preview}
                   </p>
                 </div>
@@ -89,49 +142,45 @@ export default function ChatMessage({
           </div>
         )}
 
-        {/* Metadata badges */}
-        {!isStreaming && (
+        {/* CRAG Telemetry Badges */}
+        {!isStreaming && (relevanceStatus || (loopCount ?? 0) > 0 || latencyMs != null) && (
           <div className="flex flex-wrap items-center gap-2">
             {relevanceStatus && (
               <span
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
                   relevanceStatus === "relevant"
-                    ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
+                    ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-400"
                     : relevanceStatus === "fallback"
-                    ? "border-amber-500/20 bg-amber-500/10 text-amber-400"
-                    : "border-zinc-700 bg-zinc-800 text-zinc-400"
+                    ? "border-amber-500/25 bg-amber-500/10 text-amber-400"
+                    : "border-zinc-700 bg-zinc-800 text-zinc-300"
                 }`}
               >
-                {relevanceStatus === "relevant" ? (
-                  <>
-                    <svg className="h-3 w-3" fill="none" viewBox="0 0 12 12">
-                      <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-                    </svg>
-                    Grounded
-                  </>
-                ) : relevanceStatus === "fallback" ? (
-                  <>
-                    <svg className="h-3 w-3" fill="none" viewBox="0 0 12 12">
-                      <circle cx="6" cy="6" r="4" stroke="currentColor" strokeWidth="1.2" fill="none"/>
-                      <path d="M4 6h4M6 4v4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
-                    </svg>
-                    Web Fallback
-                  </>
-                ) : relevanceStatus}
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    relevanceStatus === "relevant"
+                      ? "bg-emerald-400"
+                      : relevanceStatus === "fallback"
+                      ? "bg-amber-400"
+                      : "bg-zinc-400"
+                  }`}
+                />
+                {relevanceStatus === "relevant"
+                  ? "Grounded in Workspace Docs"
+                  : relevanceStatus === "fallback"
+                  ? "Web Search Fallback"
+                  : relevanceStatus}
               </span>
             )}
             {(loopCount ?? 0) > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-zinc-800 bg-zinc-900 px-2.5 py-0.5 text-xs text-zinc-500">
-                <svg className="h-3 w-3" fill="none" viewBox="0 0 12 12">
-                  <path d="M10 6a4 4 0 1 1-4-4" stroke="currentColor" strokeWidth="1.2" fill="none"/>
-                  <path d="M10 2v4H6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
-                </svg>
-                {loopCount} rewrite{(loopCount ?? 0) !== 1 ? "s" : ""}
+              <span className="rounded-full border border-zinc-800 bg-zinc-900 px-2.5 py-0.5 text-[11px] text-zinc-400">
+                {loopCount} query rewrite{loopCount !== 1 ? "s" : ""}
               </span>
             )}
             {latencyMs != null && (
-              <span className="text-[10px] text-zinc-700">
-                {latencyMs < 1000 ? `${latencyMs.toFixed(0)}ms` : `${(latencyMs / 1000).toFixed(1)}s`}
+              <span className="rounded-full border border-zinc-800 bg-zinc-900 px-2.5 py-0.5 font-mono text-[11px] text-zinc-500">
+                {latencyMs < 1000
+                  ? `${latencyMs.toFixed(0)}ms`
+                  : `${(latencyMs / 1000).toFixed(1)}s`}
               </span>
             )}
           </div>

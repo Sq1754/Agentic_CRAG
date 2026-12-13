@@ -254,7 +254,6 @@ export function streamQuery(
   onEvent?: (event: StreamEvent) => void,
   onDone?: () => void
 ) {
-  const token = getToken();
   const params = new URLSearchParams({
     query,
     max_retries: "2",

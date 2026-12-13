@@ -1,55 +1,114 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
+  const pathname = usePathname();
+  const router = useRouter();
+
+  const handleLogout = () => {
+    logout();
+    router.push("/");
+  };
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-white/[0.06] bg-[#060608]/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-violet-600 shadow-lg shadow-blue-500/20 group-hover:shadow-blue-500/40 transition-all duration-300">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <path d="M7 1L13 4V10L7 13L1 10V4L7 1Z" stroke="white" strokeWidth="1.5" fill="none"/>
-              <path d="M7 1L7 13M1 4L13 10M13 4L1 10" stroke="white" strokeWidth="1" opacity="0.5"/>
-            </svg>
-          </div>
-          <span className="text-sm font-semibold text-white tracking-tight">DocuMind</span>
-        </Link>
+    <header className="sticky top-0 z-50 border-b border-zinc-800/80 bg-[#09090b]/85 backdrop-blur-xl">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
+        {/* Brand */}
+        <div className="flex items-center gap-6">
+          <Link href="/" className="flex items-center gap-2.5 group">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 shadow-sm shadow-blue-500/20 ring-1 ring-white/10">
+              <svg className="h-4 w-4 text-white" viewBox="0 0 16 16" fill="none">
+                <path
+                  d="M8 1.5L14 5v6l-6 3.5L2 11V5l6-3.5z"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M8 8l6-3M8 8v6.5M8 8L2 5"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                  strokeOpacity="0.65"
+                />
+              </svg>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-semibold tracking-tight text-white">
+                DocuMind
+              </span>
+              <span className="hidden sm:inline-flex items-center rounded-md border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">
+                CRAG
+              </span>
+            </div>
+          </Link>
 
-        {/* Nav links */}
-        <div className="flex items-center gap-1">
+          {/* Primary Nav */}
+          <nav className="hidden md:flex items-center gap-1">
+            <Link
+              href="/"
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                pathname === "/"
+                  ? "bg-zinc-800/80 text-white"
+                  : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900"
+              }`}
+            >
+              Overview
+            </Link>
+            {user && (
+              <Link
+                href="/dashboard"
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                  pathname?.startsWith("/dashboard")
+                    ? "bg-zinc-800/80 text-white"
+                    : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900"
+                }`}
+              >
+                Workspaces
+              </Link>
+            )}
+          </nav>
+        </div>
+
+        {/* Right Actions */}
+        <div className="flex items-center gap-2.5">
           {user ? (
             <>
               <Link
                 href="/dashboard"
-                className="rounded-md px-3 py-1.5 text-sm text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-all"
+                className="md:hidden rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-900"
               >
-                Dashboard
+                Workspaces
               </Link>
-              <div className="mx-2 h-4 w-px bg-zinc-800" />
-              <span className="text-sm text-zinc-500 mr-2">{user.name}</span>
+              <div className="hidden sm:flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/80 pl-1.5 pr-3 py-1">
+                <div className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-600/20 text-[10px] font-semibold text-blue-400">
+                  {user.name?.charAt(0).toUpperCase() || "U"}
+                </div>
+                <span className="text-xs font-medium text-zinc-300 max-w-[140px] truncate">
+                  {user.name}
+                </span>
+              </div>
               <button
-                onClick={logout}
-                className="rounded-md border border-zinc-800 px-3 py-1.5 text-sm text-zinc-400 hover:border-zinc-700 hover:text-white transition-all"
+                onClick={handleLogout}
+                className="rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:border-zinc-700 hover:bg-zinc-800 hover:text-white transition-colors"
               >
-                Logout
+                Log out
               </button>
             </>
           ) : (
             <>
               <Link
                 href="/login"
-                className="rounded-md px-3 py-1.5 text-sm text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-all"
+                className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-400 hover:text-white hover:bg-zinc-900 transition-colors"
               >
-                Login
+                Sign in
               </Link>
               <Link
                 href="/register"
-                className="ml-1 rounded-md bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-500 shadow-lg shadow-blue-600/20 transition-all"
+                className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-medium text-white shadow-sm shadow-blue-600/20 hover:bg-blue-500 transition-colors"
               >
                 Get Started
               </Link>
@@ -57,6 +116,6 @@ export default function Navbar() {
           )}
         </div>
       </div>
-    </nav>
+    </header>
   );
 }

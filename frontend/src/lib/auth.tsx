@@ -51,7 +51,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    refresh();
+    let active = true;
+    const token = getToken();
+    if (!token) {
+      Promise.resolve().then(() => {
+        if (active) {
+          setUser(null);
+          setLoading(false);
+        }
+      });
+      return () => {
+        active = false;
+      };
+    }
+    getMe()
+      .then((me) => {
+        if (active) setUser(me);
+      })
+      .catch(() => {
+        if (active) {
+          setUser(null);
+          clearToken();
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
