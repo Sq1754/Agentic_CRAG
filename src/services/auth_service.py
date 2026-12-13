@@ -1,34 +1,40 @@
 """
 Authentication service for DocuMind.
 
-Handles password hashing (bcrypt via passlib), JWT token management
+Handles password hashing (bcrypt), JWT token management
 (python-jose), user registration, and credential verification.
 """
 
 from datetime import datetime, timedelta
 from uuid import UUID
 
+import bcrypt
 from jose import JWTError, jwt
-from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 
 from src.config import settings
 from src.db.models import User
 
-# ── Password hashing context ───────────────────────────────────────────────
-_pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
 
 # ── Password helpers ────────────────────────────────────────────────────────
 
+def _to_bcrypt_bytes(password: str) -> bytes:
+    """Encode password as UTF-8 and truncate to bcrypt's 72-byte limit."""
+    return password.encode("utf-8")[:72]
+
+
 def hash_password(password: str) -> str:
     """Return a bcrypt hash of *password*."""
-    return _pwd_context.hash(password)
+    hashed = bcrypt.hashpw(_to_bcrypt_bytes(password), bcrypt.gensalt())
+    return hashed.decode("utf-8")
 
 
 def verify_password(plain: str, hashed: str) -> bool:
     """Return ``True`` if *plain* matches *hashed*."""
-    return _pwd_context.verify(plain, hashed)
+    try:
+        return bcrypt.checkpw(_to_bcrypt_bytes(plain), hashed.encode("utf-8"))
+    except ValueError:
+        return False
 
 
 # ── JWT helpers ─────────────────────────────────────────────────────────────
