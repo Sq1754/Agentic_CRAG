@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback, useId } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import {
@@ -50,6 +50,13 @@ export default function ChatPage() {
   const [isQuerying, setIsQuerying] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const msgCounterRef = useRef(0);
+  const idBase = useId();
+
+  const nextLocalId = (prefix: string) => {
+    msgCounterRef.current += 1;
+    return `${prefix}-${idBase}-${msgCounterRef.current}`;
+  };
 
   useEffect(() => {
     if (!authLoading && !user) router.push("/login");
@@ -142,13 +149,13 @@ export default function ChatPage() {
     }
 
     const userMsg: DisplayMessage = {
-      id: `user-${crypto.randomUUID()}`,
+      id: nextLocalId("user"),
       role: "user",
       content: query,
     };
     setMessages((prev) => [...prev, userMsg]);
 
-    const assistantId = `assistant-${crypto.randomUUID()}`;
+    const assistantId = nextLocalId("assistant");
     setMessages((prev) => [
       ...prev,
       { id: assistantId, role: "assistant", content: "", isStreaming: true },
