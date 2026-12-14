@@ -1,4 +1,12 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+function getApiBase(): string {
+  if (process.env.NEXT_PUBLIC_API_URL) {
+    return process.env.NEXT_PUBLIC_API_URL.replace(/\/+$/, "");
+  }
+  if (typeof window !== "undefined" && window.location.hostname) {
+    return `${window.location.protocol}//${window.location.hostname}:8000`;
+  }
+  return "http://localhost:8000";
+}
 
 // ── Token Management ───────────────────────────────────────────────────────
 
@@ -31,7 +39,7 @@ async function apiFetch<T>(
     headers["Content-Type"] = "application/json";
   }
 
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  const res = await fetch(`${getApiBase()}${path}`, { ...options, headers });
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({ detail: res.statusText }));
@@ -64,7 +72,7 @@ export async function login(email: string, password: string) {
   formData.append("username", email);
   formData.append("password", password);
 
-  const res = await fetch(`${API_BASE}/api/v1/auth/login`, {
+  const res = await fetch(`${getApiBase()}/api/v1/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: formData.toString(),
@@ -260,7 +268,7 @@ export function streamQuery(
     ...(sessionId ? { session_id: sessionId } : {}),
   });
 
-  const url = `${API_BASE}/api/v1/workspaces/${workspaceId}/query/stream?${params}`;
+  const url = `${getApiBase()}/api/v1/workspaces/${workspaceId}/query/stream?${params}`;
   const eventSource = new EventSource(url);
 
   // Note: EventSource doesn't support custom headers natively.
