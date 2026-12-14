@@ -12,14 +12,14 @@ import { User, getMe, clearToken, getToken } from "./api";
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<User | null>;
   logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
   loading: true,
-  refresh: async () => {},
+  refresh: async () => null,
   logout: () => {},
 });
 
@@ -27,19 +27,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const refresh = async () => {
+  const refresh = async (): Promise<User | null> => {
     try {
       const token = getToken();
       if (!token) {
         setUser(null);
         setLoading(false);
-        return;
+        return null;
       }
       const me = await getMe();
       setUser(me);
-    } catch {
+      return me;
+    } catch (err) {
       setUser(null);
       clearToken();
+      throw err;
     } finally {
       setLoading(false);
     }
